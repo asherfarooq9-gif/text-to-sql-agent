@@ -114,3 +114,15 @@ def test_demo_declines_unknown_question(sample_path: Path) -> None:
     agent = TextToSqlAgent(ReadOnlyDatabase(sample_path, DEMO_EXPOSURE), DemoPlanner())
     with pytest.raises(QueryRejected, match="demo planner supports"):
         agent.ask("What is the weather like?")
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), float("-inf"), 0])
+def test_invalid_timeout_is_rejected(sample_path: Path, timeout: float) -> None:
+    with pytest.raises(ValueError, match="budgets"):
+        ReadOnlyDatabase(sample_path, DEMO_EXPOSURE, timeout_seconds=timeout)
+
+
+@pytest.mark.parametrize("budget", [float("nan"), float("inf"), True, 100.0])
+def test_instruction_budget_requires_integer(sample_path: Path, budget: float) -> None:
+    with pytest.raises(ValueError, match="budgets"):
+        ReadOnlyDatabase(sample_path, DEMO_EXPOSURE, max_instructions=budget)

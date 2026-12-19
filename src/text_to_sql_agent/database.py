@@ -53,7 +53,12 @@ class ReadOnlyDatabase:
     ) -> None:
         if not 1 <= max_rows <= MAX_ROWS:
             raise ValueError("max_rows must be between 1 and 100")
-        if max_instructions < PROGRESS_INTERVAL or timeout_seconds <= 0:
+        if (
+            type(max_instructions) is not int
+            or max_instructions < PROGRESS_INTERVAL
+            or not isfinite(timeout_seconds)
+            or timeout_seconds <= 0
+        ):
             raise ValueError("SQLite query budgets must be positive")
         if not exposure or any(not columns for columns in exposure.values()):
             raise ValueError("configure at least one exposed column per table")
