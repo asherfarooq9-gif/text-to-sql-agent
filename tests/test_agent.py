@@ -126,3 +126,15 @@ def test_invalid_timeout_is_rejected(sample_path: Path, timeout: float) -> None:
 def test_instruction_budget_requires_integer(sample_path: Path, budget: float) -> None:
     with pytest.raises(ValueError, match="budgets"):
         ReadOnlyDatabase(sample_path, DEMO_EXPOSURE, max_instructions=budget)
+
+
+@pytest.mark.parametrize("max_rows", [True, 1.5, float("nan")])
+def test_max_rows_requires_integer(sample_path: Path, max_rows: float) -> None:
+    with pytest.raises(ValueError, match="max_rows"):
+        ReadOnlyDatabase(sample_path, DEMO_EXPOSURE, max_rows=max_rows)
+
+
+def test_invalid_unicode_question_is_rejected(sample_path: Path) -> None:
+    agent = TextToSqlAgent(ReadOnlyDatabase(sample_path, DEMO_EXPOSURE), DemoPlanner())
+    with pytest.raises(QueryRejected, match="UTF-8"):
+        agent.ask("Count \ud800 orders")

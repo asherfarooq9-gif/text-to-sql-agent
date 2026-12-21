@@ -106,11 +106,15 @@ class OpenAIPlanner:
             with self.client.stream(
                 "POST",
                 OPENAI_URL,
-                headers={"Authorization": f"Bearer {self.api_key}"},
+                headers={"Authorization": f"Bearer {self.api_key}", "Accept-Encoding": "identity"},
                 json=payload,
                 timeout=10.0,
+                follow_redirects=False,
             ) as response:
                 response.raise_for_status()
+                encoding = response.headers.get("content-encoding", "identity").strip().lower()
+                if encoding != "identity":
+                    raise QueryRejected("model response used unsupported content encoding")
                 for chunk in response.iter_bytes():
                     if len(body) + len(chunk) > 65_536:
                         raise QueryRejected("model response exceeded its size limit")

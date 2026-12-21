@@ -26,6 +26,10 @@ class TextToSqlAgent:
         question = question.strip()
         if not question or len(question) > 400:
             raise QueryRejected("question must contain between 1 and 400 characters")
+        try:
+            question.encode("utf-8")
+        except UnicodeEncodeError:
+            raise QueryRejected("question must be valid UTF-8 text") from None
         schema = self.database.schema()
         draft = self.planner.plan(question, schema)
         query = validate(draft, frozenset(schema.tables))

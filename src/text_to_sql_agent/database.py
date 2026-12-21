@@ -51,7 +51,7 @@ class ReadOnlyDatabase:
         max_instructions: int = 200_000,
         timeout_seconds: float = 0.25,
     ) -> None:
-        if not 1 <= max_rows <= MAX_ROWS:
+        if type(max_rows) is not int or not 1 <= max_rows <= MAX_ROWS:
             raise ValueError("max_rows must be between 1 and 100")
         if (
             type(max_instructions) is not int

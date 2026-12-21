@@ -28,6 +28,7 @@ def test_cli_rejected_question_keeps_stdout_clean(capsys: pytest.CaptureFixture[
 def test_model_request_uses_only_question_and_exposed_schema(sample_path: Path) -> None:
     def mock_provider(request: httpx.Request) -> httpx.Response:
         assert str(request.url) == "https://api.openai.com/v1/chat/completions"
+        assert request.headers["accept-encoding"] == "identity"
         payload = json.loads(request.content)
         assert payload["response_format"]["json_schema"]["strict"]
         assert payload["messages"][-1]["content"] == "Find our first order"
@@ -77,3 +78,31 @@ def test_model_transport_and_response_failures(
         pytest.raises(QueryRejected, match=error),
     ):
         TextToSqlAgent(db, OpenAIPlanner(client, "test-key")).ask("Count the orders")
+
+
+def test_model_rejects_compressed_responses(sample_path: Path) -> None:
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, headers={"Content-Encoding": "gzip"}, content=b"")
+    )
+    db = ReadOnlyDatabase(sample_path, DEMO_EXPOSURE)
+    with (
+        httpx.Client(transport=transport) as client,
+        pytest.raises(QueryRejected, match="unsupported content encoding"),
+    ):
+        TextToSqlAgent(db, OpenAIPlanner(client, "test-key")).ask("Count the orders")
+
+
+def test_model_refuses_redirects_even_if_client_allows_them(sample_path: Path) -> None:
+    requests = []
+
+    def redirect(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(302, headers={"Location": "https://example.com/"})
+
+    db = ReadOnlyDatabase(sample_path, DEMO_EXPOSURE)
+    with (
+        httpx.Client(transport=httpx.MockTransport(redirect), follow_redirects=True) as client,
+        pytest.raises(QueryRejected, match="request failed"),
+    ):
+        TextToSqlAgent(db, OpenAIPlanner(client, "test-key")).ask("Count the orders")
+    assert len(requests) == 1

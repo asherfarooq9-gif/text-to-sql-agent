@@ -63,7 +63,8 @@ uv run --locked text-to-sql --provider openai --model gpt-4o-mini \
 
 The configured provider receives the question and names and types of exposed columns. SQLite rows
 stay local. The live provider integration has HTTP mock coverage. The test suite needs no API
-key and makes no live model requests.
+key and makes no live model requests. The provider adapter refuses redirects and compressed
+responses, bounds response size, and sets a 10-second HTTP operation timeout.
 
 Pass `--database /path/to/commerce.sqlite` to use a local file with the demo schema. To query a
 different schema, construct `ReadOnlyDatabase` in Python with your own exposed-column policy
@@ -86,6 +87,9 @@ This project is a local, single-database reference implementation. Real deployme
 authentication, data access rules at the user or tenant level, and a trusted process that
 controls the database file. Schema constraints and runtime authorization protect the database.
 They cannot determine whether a valid query answers the user’s question. Review query semantics
-before relying on results. See the [interview notes](docs/interview-notes.md) for design trade-offs.
+before relying on results. The HTTP timeout covers individual network operations, not a total
+wall-clock deadline. Live provider behavior, database provisioning, deployment monitoring, and
+multi-tenant isolation require validation in the intended environment. See the
+[interview notes](docs/interview-notes.md) for design trade-offs.
 
 See the [local verification report](docs/verification.md) for the recorded checks.
